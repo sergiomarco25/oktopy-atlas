@@ -1,0 +1,54 @@
+# The fields the portal shows, each pinned to one commit of its public repository.
+# The portal reads only these public files; it never reads a private repository or a working folder.
+# To update a field: make its public release, then change `commit` here (and nothing else) and push.
+
+[portal]
+title = "Single-cell claims atlas"
+headline = "Do the published single-cell findings hold up?"
+lead = """Each field below collects the conclusions of published single-cell and single-nucleus studies as \
+structured claims, re-tests every claim at donor level in its own data and in every other public dataset of \
+the field, and rates it with a verdict and a certainty. Everything here is derived from public data: \
+statements, ratings, per-dataset effect sizes and donor counts. No cells, expression matrices or donor records."""
+repository = "sergiomarco25/oktopy-atlas"
+engine = "https://github.com/sergiomarco25/oktopy"
+
+[[field]]
+id = "pd"
+name = "Parkinson's disease"
+short = "PD"
+tissue = "Human post-mortem brain"
+scope = "Single-cell, single-nucleus and spatial studies of the human post-mortem Parkinson's disease brain"
+repo = "sergiomarco25/pd-sc-claims"
+commit = "ce0690c118e33e1957705fd23846b424d3f14f69"
+atlas = "docs/index.html"
+atlas_url = "https://sergiomarco25.github.io/pd-sc-claims/"
+store = "release/claim_store.sqlite"
+manifest = "release/release.json"
+changes = "release/CHANGES.md"
+rating = "claims/RATING.md"
+
+[[field]]
+id = "ad"
+name = "Alzheimer's disease"
+short = "AD"
+tissue = "Human post-mortem brain"
+scope = "Single-nucleus studies of the human post-mortem Alzheimer's disease brain"
+repo = "sergiomarco25/ad-sc-claims"
+commit = "56767cf8507ecf5b7a7dcd524ba47277116decb3"
+atlas = "docs/index.html"
+atlas_url = "https://sergiomarco25.github.io/ad-sc-claims/"
+rating = "claims/RATING.md"
+# no claim store in this public commit yet: the next AD release adds release/ (store, manifest, checksums)
+
+[[field]]
+id = "lung"
+name = "Lung fibrosis"
+short = "ILD"
+tissue = "Human lung and mouse fibrosis models"
+scope = "Single-cell studies of human IPF and other fibrotic ILD, and of mouse fibrosis models (kept apart, never pooled)"
+repo = "sergiomarco25/lung-fibrosis-sc-claims"
+commit = "caad106a308d9cbfcf50e8f43eab2f710da5d546"
+atlas = "docs/index.html"
+atlas_url = "https://sergiomarco25.github.io/lung-fibrosis-sc-claims/"
+store = "claims/store/claim_store.sqlite"
+rating = "claims/RATING.md"
