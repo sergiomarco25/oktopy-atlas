@@ -1,46 +1,45 @@
-"""Unit tests of build.py: no network."""
-import json
+"""Tests of the public page: no network, the designed page in page/index.html."""
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import build  # noqa: E402
 
+ROOT = Path(__file__).resolve().parents[1]
+URLS = {"pd": "https://sergiomarco25.github.io/pd-sc-claims/",
+        "ad": "https://sergiomarco25.github.io/ad-sc-claims/",
+        "lu": "https://sergiomarco25.github.io/lung-fibrosis-sc-claims/"}
+
+
+def public_page():
+    atl = {k: (u, {"claims": 11, "papers": 2, "ds": 3}) for k, u in URLS.items()}
+    return build.make_public((ROOT / "page" / "index.html").read_text(), atl)
+
 
 def test_atlas_data():
     html = '<script>const D = {"claims": [{"id": "x"}], "public": true};\nconst E = 1;</script>'
     assert build.atlas_data(html) == {"claims": [{"id": "x"}], "public": True}
+    assert build.counts({"claims": [1, 2], "papers": [1], "datasets": []}) == {"claims": 2, "papers": 1, "ds": 0}
 
 
-def test_year_from_int64_bytes():
-    assert build.year("b'\\xe4\\x07\\x00\\x00\\x00\\x00\\x00\\x00'") == 2020
-    assert build.year(2024) == 2024 and build.year("2019") == 2019 and build.year(None) is None
+def test_cards_open_public_atlases_only():
+    p = public_page()
+    for u in URLS.values():
+        assert f'url:"{u}"' in p
+    for bad in build.FORBIDDEN:
+        assert bad not in p.lower()
+    assert 'class="pub"' not in p and "private to you" not in p
+    assert p.count("claims:11,papers:2,ds:3") == 3
 
 
-def test_engine_pin():
-    assert build.engine_pin("# x\noktopy @ git+https://github.com/sergiomarco25/oktopy@v0.6.0\n") == "0.6.0"
-    assert build.engine_pin("pandas\n") == ""
-
-
-def test_changes_between_snapshots():
-    a = {"date": "2026-01-01", "pins": {"pd": "a"}, "verdicts": {"pd": {"c1": ["Supported", "Low"], "c2": ["Untested", ""]}}}
-    b = {"date": "2026-02-01", "pins": {"pd": "b"}, "verdicts": {"pd": {"c1": ["Supported", "High"], "c3": ["Inconclusive", "Low"]}}}
-    (e,) = build.changes([a, b])
-    x = e["fields"]["pd"]
-    assert x["added"] == ["c3"] and x["removed"] == ["c2"] and x["changed"] == [["c1", ["Supported", "Low"], ["Supported", "High"]]]
-    assert x["pin_from"] == "a" and x["pin_to"] == "b"
+def test_page_and_fields_agree():
+    import tomllib
+    ids = {f["id"] for f in tomllib.loads((ROOT / "fields.toml").read_text())["field"]}
+    assert ids == set(URLS)
 
 
 def test_audit_finds_private_terms(tmp_path):
-    (tmp_path / "data").mkdir()
-    (tmp_path / "data" / "x.json").write_text(json.dumps({"s": "from the SecretStudy2030 cohort"}))
+    (tmp_path / "x.html").write_text("from the SecretStudy2030 cohort")
     (tmp_path / "font.woff2").write_bytes(b"secretstudy2030")
-    assert build.audit(tmp_path, ["secretstudy2030"]) == ["data/x.json: secretstudy2030"]
+    assert build.audit(tmp_path, ["secretstudy2030"]) == ["x.html: secretstudy2030"]
     assert build.audit(tmp_path, []) == []
-
-
-def test_species_never_pooled():
-    f = {"id": "lung", "claims": [{"cell_types": "Macrophages", "species": "human", "verdict": "Supported"},
-                                  {"cell_types": "Macrophages", "species": "mouse", "verdict": "Contradicted"}]}
-    rows = build.cell_summary([f])
-    assert [(r["species"], r["v"]) for r in rows] == [("human", {"supported": 1}), ("mouse", {"against": 1})]

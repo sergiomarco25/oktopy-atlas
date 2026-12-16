@@ -1,5 +1,5 @@
-# Build the portal from the pinned public field releases, audit it, test it, keep the verdict history and deploy
-# it to GitHub Pages. Runs on every push to main (a pin moved), weekly (new questions) and by hand.
+# Build the public atlases page (cards link to each field's public atlas, counts read from it), audit it, test it
+# and deploy it to GitHub Pages. Runs on every push to main, weekly (refreshes the counts) and by hand.
 name: build
 on:
   push:
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write     # commit history/ snapshots
+  contents: read
   pages: write
   id-token: write
 
@@ -25,24 +25,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pytest quickjs
+      - run: pip install pytest
       - name: Build and audit
         run: python3 -I build.py
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # names that must never appear in the site (private datasets, unpublished studies); a repository secret
           PORTAL_PRIVATE_TERMS: ${{ secrets.PORTAL_PRIVATE_TERMS }}
-      - name: Test every page
+      - name: Test the page
         run: python3 -m pytest tests -q
-      - name: Keep the verdict history
-        run: |
-          if [ -n "$(git status --porcelain history)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add history
-            git commit -m "Record verdict snapshot"
-            git push
-          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
