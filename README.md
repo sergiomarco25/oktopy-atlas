@@ -33,4 +33,5 @@ Local build and tests: `python3 -I build.py` and `python3 -m pytest tests -q`.
 ## Licences
 
 Code: Apache-2.0 (`LICENSE`). Fonts: IBM Plex Sans and Source Serif 4, SIL Open Font License (`fonts/OFL-*.txt`).
-The brain drawing is traced from Gray's Anatomy (1918), in the public domain.
+The drawings are traced from public-domain sources: Gray's Anatomy (1918, figs. 718 and 728) and Mariana Ruiz
+Villarreal's respiratory system diagram (Wikimedia Commons).

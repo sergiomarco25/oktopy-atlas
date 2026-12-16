@@ -36,6 +36,7 @@ FONTS = """<style>
 </style>"""
 FORBIDDEN = ("claude.ai", "fonts.googleapis", "fonts.gstatic")
 STR = r'"(?:[^"\\]|\\.)*"'
+REPO = "https://github.com/"  # a card's small link to its code repository stays as designed
 
 
 def atlas_data(html):
@@ -71,20 +72,26 @@ def make_public(page, atlases):
     i = page.index("const fields=[")
     starts = [(i + m.start(), m.group(1)) for m in re.finditer(r'\{id:"(\w+)"', page[i:])]
     diff = sorted({c for _, c in starts} ^ set(atlases))
+    keep_pub = False
     if diff:
         raise ValueError(f"cards and fields.toml differ: {diff}")
     for s, cid in reversed(starts):
         e = re.compile(r",\s*art:").search(page, s).start()  # a card's scalar keys come before its drawing
         url, n = atlases[cid]
-        entry = set_key(set_key(page[s:e], "url", url), "pub", url)
+        entry = set_key(page[s:e], "url", url)
         for k, v in n.items():
             entry = set_key(entry, k, v)
-        lbl = re.search(rf'publbl:({STR})', entry)  # the public release label becomes the card's date line
-        if lbl:
-            entry = set_key(entry, "when", json.loads(lbl.group(1)))
+        pub = re.search(rf'pub:({STR})', entry)
+        if pub and json.loads(pub.group(1)).startswith(REPO):
+            keep_pub = True  # the small link opens the field's repository: kept as designed
+        else:
+            entry = set_key(entry, "pub", url)
+            lbl = re.search(rf'publbl:({STR})', entry)  # the public release label becomes the card's date line
+            if lbl:
+                entry = set_key(entry, "when", json.loads(lbl.group(1)))
         page = page[:s] + entry + page[e:]
-    # the small "public release" link under each card would now repeat the card's own link
-    page = re.sub(r'<a class="pub"[^`]*?</a>', "", page, count=1)
+    if not keep_pub:  # the small "public release" link under each card would now repeat the card's own link
+        page = re.sub(r'<a class="pub"[^`]*?</a>', "", page, count=1)
     # notes for the owner (they speak of private builds) give way to the public note
     page = re.sub(r'<p class="note">[^<]*private[^<]*</p>', PUBLIC_NOTE, page)
     page = re.sub(r'<link[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*', "", page)

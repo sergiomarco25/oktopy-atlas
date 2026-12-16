@@ -28,8 +28,20 @@ def test_cards_open_public_atlases_only():
         assert f'url:"{u}"' in p
     for bad in build.FORBIDDEN:
         assert bad not in p.lower()
-    assert 'class="pub"' not in p and "private to you" not in p
+    assert "private to you" not in p and "newest build" not in p.lower()
     assert p.count("claims:11,papers:2,ds:3") == 3
+    # the small link under each card, when kept, opens the field's code repository and nothing else
+    import re
+    pubs = re.findall(r'pub:"([^"]*)"', p)
+    assert all(u.startswith(build.REPO + "sergiomarco25/") or u in URLS.values() for u in pubs)
+
+
+def test_older_design_drops_the_release_link():
+    page = ('<p class="note">Builds are private to you for now.</p><script>const fields=[\n {id:"pd",claims:1,papers:1,ds:1,'
+            'url:"",when:"Newest build",pub:"https://x.github.io/a/",publbl:"Public release 1.0",\n art:`<svg/>`}];'
+            'const c=`<a class="pub" href="${f.pub}">${f.publbl}</a>`;</script></head>')
+    p = build.make_public(page, {"pd": ("https://x.github.io/a/", {"claims": 2, "papers": 2, "ds": 2})})
+    assert 'when:"Public release 1.0"' in p and 'class="pub"' not in p and "private to you" not in p
 
 
 def test_page_and_fields_agree():
