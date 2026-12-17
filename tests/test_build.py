@@ -10,7 +10,7 @@ URLS = {"pd": "https://sergiomarco25.github.io/pd-sc-claims/",
         "ad": "https://sergiomarco25.github.io/ad-sc-claims/",
         "lu": "https://sergiomarco25.github.io/lung-fibrosis-sc-claims/",
         "dm": "https://sergiomarco25.github.io/diabetes-sc-claims/"}
-NOT_LIVE = {"dm"}  # fields.toml live = false: no atlas yet, the card keeps its designed numbers
+NOT_LIVE = set()  # fields.toml live = false: a field announced before its atlas is public; none at present
 
 
 def public_page():
@@ -31,7 +31,7 @@ def test_cards_open_public_atlases_only():
     for bad in build.FORBIDDEN:
         assert bad not in p.lower()
     assert "private to you" not in p and "newest build" not in p.lower()
-    assert p.count("claims:11,papers:2,ds:3") == 3
+    assert p.count("claims:11,papers:2,ds:3") == len(URLS) - len(NOT_LIVE)  # every live card takes its atlas's counts
     # the small link under each card, when kept, opens the field's code repository and nothing else
     import re
     pubs = re.findall(r'pub:"([^"]*)"', p)
@@ -60,10 +60,13 @@ def test_audit_finds_private_terms(tmp_path):
 
 
 def test_card_not_live_keeps_its_numbers():
+    """An announced field keeps the numbers written into the card; a live one takes them from its atlas. No field is
+    announced at present, so the mechanism is exercised here on a card whose counts are passed as None."""
     import tomllib
     live = {f["id"]: f.get("live", True) for f in tomllib.loads((ROOT / "fields.toml").read_text())["field"]}
     assert {k for k, v in live.items() if v is False} == NOT_LIVE
-    p = public_page()
+    atl = {k: (u, None if k == "dm" else {"claims": 11, "papers": 2, "ds": 3}) for k, u in URLS.items()}
+    p = build.make_public((ROOT / "page" / "index.html").read_text(), atl)
     i = p.index('{id:"dm"')
     entry = p[i:p.index("art:", i)]
     assert f'url:"{URLS["dm"]}"' in entry and "claims:11" not in entry
