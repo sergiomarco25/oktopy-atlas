@@ -8,11 +8,13 @@ import build  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 URLS = {"pd": "https://sergiomarco25.github.io/pd-sc-claims/",
         "ad": "https://sergiomarco25.github.io/ad-sc-claims/",
-        "lu": "https://sergiomarco25.github.io/lung-fibrosis-sc-claims/"}
+        "lu": "https://sergiomarco25.github.io/lung-fibrosis-sc-claims/",
+        "dm": "https://sergiomarco25.github.io/diabetes-sc-claims/"}
+NOT_LIVE = {"dm"}  # fields.toml live = false: no atlas yet, the card keeps its designed numbers
 
 
 def public_page():
-    atl = {k: (u, {"claims": 11, "papers": 2, "ds": 3}) for k, u in URLS.items()}
+    atl = {k: (u, None if k in NOT_LIVE else {"claims": 11, "papers": 2, "ds": 3}) for k, u in URLS.items()}
     return build.make_public((ROOT / "page" / "index.html").read_text(), atl)
 
 
@@ -55,3 +57,15 @@ def test_audit_finds_private_terms(tmp_path):
     (tmp_path / "font.woff2").write_bytes(b"secretstudy2030")
     assert build.audit(tmp_path, ["secretstudy2030"]) == ["x.html: secretstudy2030"]
     assert build.audit(tmp_path, []) == []
+
+
+def test_card_not_live_keeps_its_numbers():
+    import tomllib
+    live = {f["id"]: f.get("live", True) for f in tomllib.loads((ROOT / "fields.toml").read_text())["field"]}
+    assert {k for k, v in live.items() if v is False} == NOT_LIVE
+    p = public_page()
+    i = p.index('{id:"dm"')
+    entry = p[i:p.index("art:", i)]
+    assert f'url:"{URLS["dm"]}"' in entry and "claims:11" not in entry
+    j = p.index('{id:"pd"')
+    assert "claims:11" in p[j:p.index("art:", j)]

@@ -12,6 +12,9 @@ Usage:  python3 -I build.py [--from LANDING.html] [--out site] [--private-terms 
 
   --from  copy a newer version of the designed page into page/index.html first (private build links removed).
 
+A field marked `live = false` in fields.toml has no public atlas yet: its card is published with the numbers written
+in the designed page and links to where its atlas will be (a dead link until then).
+
 Audit: a field whose atlas is not marked public stops the build, and so does any private link (claude.ai) left in
 the page. Names that must never appear (private datasets, unpublished studies) are read from --private-terms or the
 PORTAL_PRIVATE_TERMS variable (comma separated), never from this repository; any match stops the build.
@@ -68,7 +71,8 @@ def set_key(entry, key, value):
 
 
 def make_public(page, atlases):
-    """The public copy of the designed page. atlases: {card id: (url, counts)}."""
+    """The public copy of the designed page. atlases: {card id: (url, counts)}; counts None for a field whose atlas
+    is not live yet (the card keeps its designed numbers)."""
     i = page.index("const fields=[")
     starts = [(i + m.start(), m.group(1)) for m in re.finditer(r'\{id:"(\w+)"', page[i:])]
     diff = sorted({c for _, c in starts} ^ set(atlases))
@@ -79,7 +83,7 @@ def make_public(page, atlases):
         e = re.compile(r",\s*art:").search(page, s).start()  # a card's scalar keys come before its drawing
         url, n = atlases[cid]
         entry = set_key(page[s:e], "url", url)
-        for k, v in n.items():
+        for k, v in (n or {}).items():
             entry = set_key(entry, k, v)
         pub = re.search(rf'pub:({STR})', entry)
         if pub and json.loads(pub.group(1)).startswith(REPO):
@@ -131,6 +135,9 @@ def main():
 
     atlases = {}
     for f in fields:
+        if f.get("live", True) is False:  # announced: no atlas to read or audit yet
+            atlases[f["id"]] = (f["atlas_url"], None)
+            continue
         d = atlas_data(fetch_atlas(f["atlas_url"]))
         if d.get("public") is not True:
             sys.exit(f"{f['id']}: {f['atlas_url']} is not marked public")
@@ -147,7 +154,8 @@ def main():
     if hits:
         sys.exit("audit failed:\n  " + "\n  ".join(hits))
     for cid, (url, n) in atlases.items():
-        print(f"{cid}: {n['claims']} claims, {n['papers']} papers, {n['ds']} datasets  {url}")
+        print(f"{cid}: not live yet, designed numbers kept  {url}" if n is None else
+              f"{cid}: {n['claims']} claims, {n['papers']} papers, {n['ds']} datasets  {url}")
     print(f"audit: {len(terms)} private terms and {len(FORBIDDEN)} forbidden links checked, none found")
 
 

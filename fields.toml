@@ -13,3 +13,10 @@ atlas_url = "https://sergiomarco25.github.io/ad-sc-claims/"
 [[field]]
 id = "lu"
 atlas_url = "https://sergiomarco25.github.io/lung-fibrosis-sc-claims/"
+
+# Diabetes: announced, its public atlas is not live yet. The card keeps the numbers of the designed page and links to
+# where the atlas will be. Remove `live = false` once the Pages atlas is public.
+[[field]]
+id = "dm"
+atlas_url = "https://sergiomarco25.github.io/diabetes-sc-claims/"
+live = false
